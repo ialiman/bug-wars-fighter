@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUG WARS - 100 Warriors</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      background: #0a0a0a;
+      color: white;
+      font-family: 'Orbitron', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #title-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: radial-gradient(ellipse at 50% 80%, #1a0505 0%, #0a0a0a 70%);
+    }
+
+    .title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 64px;
+      background: linear-gradient(135deg, #FF3333 0%, #FFCC00 50%, #FF3333 100%);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .subtitle { font-size: 18px; color: #FFCC00; letter-spacing: 8px; margin-top: 10px; }
+    .warrior-count { font-size: 48px; font-weight: 900; color: #00FFCC; margin-top: 30px; }
+
+    .start-btn {
+      margin-top: 50px;
+      padding: 20px 60px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 20px;
+      background: linear-gradient(180deg, #FF4444 0%, #CC0000 100%);
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 8px;
+      box-shadow: 0 6px 0 #880000;
+    }
+    .start-btn:hover { transform: translateY(-3px); }
+
+    #select-screen {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      background: linear-gradient(180deg, #0a0a15 0%, #0f0f1a 100%);
+    }
+
+    .select-header { text-align: center; padding: 15px; }
+    .select-title { font-family: 'Press Start 2P', cursive; font-size: 22px; color: #00FFCC; }
+    .player-indicator { font-size: 14px; color: #FFCC00; margin-top: 5px; }
+
+    .class-filter { display: flex; gap: 8px; padding: 10px 20px; overflow-x: auto; background: rgba(0,0,0,0.3); }
+    .filter-btn {
+      padding: 8px 16px;
+      font-size: 10px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.2);
+      color: #888;
+      cursor: pointer;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .filter-btn:hover, .filter-btn.active { background: rgba(0,255,204,0.2); border-color: #00FFCC; color: #00FFCC; }
+
+    .character-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 10px;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .char-card {
+      background: linear-gradient(135deg, #1a1a2a 0%, #12121a 100%);
+      border: 2px solid #222;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .char-card:hover { border-color: #444; transform: translateY(-3px); }
+    .char-card.p1-selected { border-color: #FF3333; box-shadow: 0 0 20px rgba(255,51,51,0.5); }
+    .char-card.p2-selected { border-color: #00FFCC; box-shadow: 0 0 20px rgba(0,255,204,0.5); }
+
+    .char-avatar {
+      width: 50px; height: 50px; border-radius: 25px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: bold; margin-bottom: 8px;
+    }
+    .char-name { font-size: 9px; font-weight: bold; text-align: center; margin-bottom: 4px; }
+    .char-class { font-size: 7px; color: #666; margin-bottom: 8px; }
+    .char-stats { display: flex; gap: 8px; font-size: 7px; }
+    .stat { text-align: center; }
+    .stat-label { color: #666; }
+    .stat-value { color: #00FFCC; font-weight: bold; }
+    
+    /* CAN FLY indicator */
+    .can-fly { position: relative; }
+    .can-fly::after {
+      content: '🪽';
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-size: 14px;
+    }
+
+    .select-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      padding: 15px;
+      background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.9) 100%);
+    }
+    .preview-card { text-align: center; }
+    .preview-avatar {
+      width: 70px; height: 70px; border-radius: 35px;
+      background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: bold; margin-bottom: 5px;
+    }
+    .preview-name { font-size: 12px; }
+    .vs-text { font-family: 'Press Start 2P', cursive; font-size: 32px; color: #FF3333; }
+    .fight-btn {
+      padding: 15px 40px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 16px;
+      background: linear-gradient(180deg, #FF4444 0%, #CC0000 100%);
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 6px;
+      display: none;
+    }
+    .fight-btn.visible { display: block; }
+
+    /* ===== BATTLE SCREEN ===== */
+    #battle-screen {
+      display: none;
+      height: 100vh;
+      background: linear-gradient(180deg, #1a0a0a 0%, #0a0a0a 50%, #0a1a1a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .battle-hud {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+    }
+    .player-hud { width: 35%; }
+    .hud-name { font-size: 14px; font-weight: bold; margin-bottom: 5px; }
+    .p1-hud .hud-name { color: #FF6666; }
+    .p2-hud .hud-name { color: #66FFCC; text-align: right; }
+
+    .health-bar-bg { height: 28px; background: #222; border-radius: 4px; overflow: hidden; position: relative; }
+    .health-bar { height: 100%; transition: width 0.3s ease-out; }
+    .p1-hud .health-bar, .p2-hud .health-bar { background: linear-gradient(180deg, #66FF66 0%, #44CC44 100%); }
+    .health-text { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: bold; text-shadow: 1px 1px 2px black; }
+    .p1-hud .health-text { left: 10px; }
+    .p2-hud .health-text { right: 10px; }
+
+    .energy-bar-bg { height: 14px; background: #111; border-radius: 2px; margin-top: 5px; overflow: hidden; }
+    .energy-bar { height: 100%; background: linear-gradient(180deg, #00CCFF 0%, #0088CC 100%); transition: width 0.2s; }
+
+    /* Flight indicator */
+    .flight-indicator {
+      height: 10px;
+      background: #111;
+      border-radius: 2px;
+      margin-top: 3px;
+      overflow: hidden;
+      display: none;
+    }
+    .flight-indicator.can-fly { display: block; }
+    .flight-bar {
+      height: 100%;
+      background: linear-gradient(180deg, #87CEEB 0%, #4169E1 100%);
+      transition: width 0.1s;
+    }
+
+    .timer-container { text-align: center; }
+    .timer { font-family: 'Press Start 2P', cursive; font-size: 36px; color: #FFCC00; }
+    .round-text { font-size: 12px; color: #888; }
+
+    .arena { position: absolute; bottom: 0; left: 0; right: 0; height: 70%; }
+    .arena-floor {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 15%;
+      background: linear-gradient(180deg, #3a2010 0%, #251508 100%);
+      border-top: 3px solid #5a3820;
+    }
+
+    .fighter {
+      position: absolute;
+      bottom: 15%;
+      width: 100px;
+      height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transition: left 0.05s linear, bottom 0.1s ease-out;
+    }
+    
+    .fighter.flying { bottom: 45%; }
+    .fighter.flying .fighter-body { animation: fly-bob 0.5s ease-in-out infinite; }
+
+    .fighter-body {
+      width: 80px;
+      height: 100px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+      position: relative;
+      transition: transform 0.1s;
+    }
+
+    @keyframes fly-bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .fighter.attacking .fighter-body { animation: attack-anim 0.3s ease-out; }
+    .fighter.hurt .fighter-body { animation: hurt-anim 0.2s ease-out; }
+    .fighter.blocking .fighter-body { opacity: 0.6; transform: scale(0.95); }
+    .fighter.special .fighter-body { animation: special-anim 0.6s ease-out; }
+    .fighter.diving .fighter-body { animation: dive-anim 0.4s ease-out; }
+
+    @keyframes attack-anim {
+      0% { transform: scale(1) translateX(0); }
+      30% { transform: scale(1.1) translateX(20px); }
+      100% { transform: scale(1) translateX(0); }
+    }
+    @keyframes hurt-anim {
+      0% { transform: translateX(0); filter: brightness(2); }
+      25% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+      100% { transform: translateX(0); filter: brightness(1); }
+    }
+    @keyframes special-anim {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,0,0); }
+      50% { transform: scale(1.3); box-shadow: 0 0 50px rgba(255,255,0,0.8); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,0,0); }
+    }
+    @keyframes dive-anim {
+      0% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(50px) rotate(15deg); }
+      100% { transform: translateY(0) rotate(0); }
+    }
+
+    .p2-fighter .fighter-body { transform: scaleX(-1); }
+
+    /* WINGS */
+    .wings {
+      position: absolute;
+      top: 10px;
+      width: 120px;
+      height: 40px;
+      display: none;
+      pointer-events: none;
+    }
+    .fighter.can-fly .wings { display: block; }
+    .wing {
+      position: absolute;
+      width: 50px;
+      height: 30px;
+      background: linear-gradient(135deg, rgba(135,206,235,0.6) 0%, rgba(65,105,225,0.3) 100%);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      border: 2px solid rgba(255,255,255,0.3);
+      animation: wing-idle 0.3s ease-in-out infinite;
+    }
+    .wing-left { left: -15px; transform-origin: right center; }
+    .wing-right { right: -15px; transform-origin: left center; transform: scaleX(-1); }
+    
+    @keyframes wing-idle {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+    
+    .fighter.flying .wing { animation: wing-fly 0.08s ease-in-out infinite; }
+    @keyframes wing-fly {
+      0%, 100% { transform: rotate(-30deg) scaleY(0.8); }
+      50% { transform: rotate(30deg) scaleY(1); }
+    }
+
+    /* Effects */
+    .hit-effect {
+      position: absolute;
+      font-size: 50px;
+      animation: hit-pop 0.5s ease-out forwards;
+      pointer-events: none;
+      z-index: 50;
+    }
+    @keyframes hit-pop {
+      0% { transform: scale(0.5); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    .damage-number {
+      position: absolute;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 18px;
+      color: #FF4444;
+      text-shadow: 2px 2px 0 black;
+      animation: damage-float 1s ease-out forwards;
+      pointer-events: none;
+      z-index: 50;
+    }
+    .damage-number.critical { font-size: 28px; color: #FFCC00; }
+    .damage-number.blocked { font-size: 14px; color: #888; }
+    @keyframes damage-float {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-80px); opacity: 0; }
+    }
+
+    .combo-text {
+      position: absolute;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 16px;
+      color: #FF8800;
+      animation: combo-pop 1s ease-out forwards;
+      pointer-events: none;
+      z-index: 50;
+    }
+    @keyframes combo-pop {
+      0% { transform: scale(0.5); opacity: 1; }
+      20% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    .special-flash {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: white;
+      animation: flash 0.3s ease-out forwards;
+      pointer-events: none;
+      z-index: 200;
+    }
+    @keyframes flash { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+
+    .announcement {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Press Start 2P', cursive;
+      font-size: 64px;
+      color: white;
+      text-shadow: 0 0 30px currentColor, 4px 4px 0 black;
+      animation: announce 1.5s ease-out forwards;
+      z-index: 300;
+    }
+    @keyframes announce {
+      0% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+    }
+
+    /* Victory */
+    .victory-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9);
+      z-index: 400;
+      align-items: center;
+      justify-content: center;
+    }
+    .victory-dialog {
+      text-align: center;
+      padding: 40px 60px;
+      background: linear-gradient(180deg, #1a1a2a 0%, #0a0a15 100%);
+      border: 3px solid #FFCC00;
+      border-radius: 15px;
+    }
+    .victory-title { font-family: 'Press Start 2P', cursive; font-size: 48px; color: #FFCC00; margin-bottom: 20px; }
+    .winner-name { font-family: 'Press Start 2P', cursive; font-size: 28px; color: white; margin-bottom: 10px; }
+    .wins-text { font-size: 20px; color: #00FFCC; margin-bottom: 30px; }
+    .victory-buttons { display: flex; gap: 20px; justify-content: center; }
+    .victory-btn { padding: 15px 30px; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; }
+    .menu-btn { background: #333; color: white; }
+    .rematch-btn { background: linear-gradient(180deg, #FF4444 0%, #CC0000 100%); color: white; }
+
+    .controls-display { position: absolute; bottom: 20px; left: 20px; font-size: 10px; color: #444; z-index: 10; }
+  </style>
+</head>
+<body>
+  <div id="title-screen">
+    <h1 class="title">BUG WARS</h1>
+    <p class="subtitle">THE ULTIMATE INSECT BATTLE</p>
+    <p class="warrior-count">100 WARRIORS</p>
+    <button class="start-btn" onclick="showSelectScreen()">START BATTLE</button>
+  </div>
+
+  <div id="select-screen">
+    <div class="select-header">
+      <h2 class="select-title">SELECT YOUR FIGHTER</h2>
+      <p class="player-indicator" id="player-indicator">PLAYER 1 - CHOOSE</p>
+    </div>
+    <div class="class-filter" id="class-filter"></div>
+    <div class="character-grid" id="character-grid"></div>
+    <div class="select-footer">
+      <div class="preview-card">
+        <div class="preview-avatar" id="p1-preview">?</div>
+        <div class="preview-name" id="p1-name">P1</div>
+      </div>
+      <div class="vs-text">VS</div>
+      <div class="preview-card">
+        <div class="preview-avatar" id="p2-preview">?</div>
+        <div class="preview-name" id="p2-name">P2</div>
+      </div>
+      <button class="fight-btn" id="fight-btn" onclick="startBattle()">FIGHT!</button>
+    </div>
+  </div>
+
+  <div id="battle-screen">
+    <div class="battle-hud">
+      <div class="player-hud p1-hud">
+        <div class="hud-name" id="p1-hud-name">PLAYER 1</div>
+        <div class="health-bar-bg">
+          <div class="health-bar" id="p1-health" style="width: 100%"></div>
+          <span class="health-text" id="p1-health-text">200/200</span>
+        </div>
+        <div class="energy-bar-bg">
+          <div class="energy-bar" id="p1-energy" style="width: 0%"></div>
+        </div>
+        <div class="flight-indicator" id="p1-flight-indicator">
+          <div class="flight-bar" id="p1-flight" style="width: 100%"></div>
+        </div>
+      </div>
+      
+      <div class="timer-container">
+        <div class="timer" id="timer">99</div>
+        <div class="round-text">ROUND 1</div>
+      </div>
+      
+      <div class="player-hud p2-hud">
+        <div class="hud-name" id="p2-hud-name">PLAYER 2</div>
+        <div class="health-bar-bg">
+          <div class="health-bar" id="p2-health" style="width: 100%"></div>
+          <span class="health-text" id="p2-health-text">200/200</span>
+        </div>
+        <div class="energy-bar-bg">
+          <div class="energy-bar" id="p2-energy" style="width: 0%"></div>
+        </div>
+        <div class="flight-indicator" id="p2-flight-indicator">
+          <div class="flight-bar" id="p2-flight" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arena">
+      <div class="fighter p1-fighter" id="p1-fighter">
+        <div class="wings">
+          <div class="wing wing-left"></div>
+          <div class="wing wing-right"></div>
+        </div>
+        <div class="fighter-body" id="p1-body">P1</div>
+      </div>
+      <div class="fighter p2-fighter" id="p2-fighter">
+        <div class="wings">
+          <div class="wing wing-left"></div>
+          <div class="wing wing-right"></div>
+        </div>
+        <div class="fighter-body" id="p2-body">P2</div>
+      </div>
+      <div class="arena-floor"></div>
+    </div>
+
+    <div class="controls-display">
+      <span>P1: WASD move | W+W fly | F attack | G special | H block</span>
+      <span>P2: Arrows | ↑+↑ fly | J attack | K special | L block</span>
+    </div>
+  </div>
+
+  <div class="victory-overlay" id="victory-overlay">
+    <div class="victory-dialog">
+      <h2 class="victory-title">VICTORY!</h2>
+      <p class="winner-name" id="winner-name">WINNER</p>
+      <p class="wins-text">WINS!</p>
+      <div class="victory-buttons">
+        <button class="victory-btn menu-btn" onclick="backToMenu()">MENU</button>
+        <button class="victory-btn rematch-btn" onclick="rematch()">REMATCH</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== CHARACTER DATA ==========
+    const CLASS_COLORS = {
+      command: '#FFD700', infantry: '#8B4513', artillery: '#FF4500',
+      airForce: '#87CEEB', specialForces: '#800080', support: '#32CD32',
+      stealth: '#696969', aquatic: '#00CED1', chemical: '#ADFF2F',
+      mech: '#FF8C00', legendary: '#FF1493'
+    };
+
+    // 100 WARRIORS
+    const warriors = [
+      // COMMAND (8)
+      { id: 1, name: 'Praying Mantis Samurai', code: 'MANTIS', cls: 'command', hp: 200, atk: 12, def: 35, spd: 85, special: 'Blade Dance', specDmg: 25 },
+      { id: 2, name: 'General Goliath', code: 'GOLIATH', cls: 'command', hp: 350, atk: 11, def: 45, spd: 40, special: 'Crushing Charge', specDmg: 30 },
+      { id: 3, name: 'Admiral Dragonfly', code: 'ADMIRAL', cls: 'command', hp: 160, atk: 9, def: 25, spd: 100, special: 'Air Strike', specDmg: 22 },
+      { id: 4, name: 'Colonel Cockroach', code: 'COLONEL', cls: 'command', hp: 400, atk: 6, def: 40, spd: 70, special: 'Survival Instinct', specDmg: 15 },
+      { id: 5, name: 'Empress Termite', code: 'EMPRESS', cls: 'command', hp: 180, atk: 7, def: 35, spd: 50, special: 'Swarm Command', specDmg: 28 },
+      { id: 6, name: 'War Chief Wasp', code: 'WARCHIEF', cls: 'command', hp: 170, atk: 11, def: 25, spd: 90, special: 'Fury Sting', specDmg: 24 },
+      { id: 7, name: 'Shogun Stag', code: 'SHOGUN', cls: 'command', hp: 220, atk: 10, def: 40, spd: 55, special: 'Honor Strike', specDmg: 26 },
+      { id: 8, name: 'Commandant Centipede', code: 'COMMANDANT', cls: 'command', hp: 190, atk: 10, def: 35, spd: 75, special: 'Hundred Legs', specDmg: 30 },
+      
+      // INFANTRY (12)
+      { id: 9, name: 'Ant-Army', code: 'ANT-ARMY', cls: 'infantry', hp: 240, atk: 8, def: 35, spd: 65, special: 'Swarm Assault', specDmg: 35 },
+      { id: 10, name: 'Private Pill Bug', code: 'PILLBUG', cls: 'infantry', hp: 200, atk: 5, def: 50, spd: 30, special: 'Defense Ball', specDmg: 12 },
+      { id: 11, name: 'Sergeant Silverfish', code: 'SILVERFISH', cls: 'infantry', hp: 140, atk: 8, def: 20, spd: 95, special: 'Quick Strike', specDmg: 18 },
+      { id: 12, name: 'Corporal Cricket', code: 'CRICKET', cls: 'infantry', hp: 160, atk: 8, def: 25, spd: 85, special: 'Jump Kick', specDmg: 20 },
+      { id: 13, name: 'Grunt Grasshopper', code: 'GRASSHOPPER', cls: 'infantry', hp: 170, atk: 9, def: 22, spd: 90, special: 'Leap Attack', specDmg: 22 },
+      { id: 14, name: 'Rifleman Roach', code: 'RIFLEMAN', cls: 'infantry', hp: 260, atk: 7, def: 35, spd: 60, special: 'Scatter Shot', specDmg: 18 },
+      { id: 15, name: 'Footsoldier Flea', code: 'FLEA', cls: 'infantry', hp: 100, atk: 7, def: 10, spd: 100, special: 'Blood Rush', specDmg: 25 },
+      { id: 16, name: 'Trooper Tick', code: 'TICK', cls: 'infantry', hp: 180, atk: 6, def: 30, spd: 40, special: 'Life Drain', specDmg: 20 },
+      { id: 17, name: 'Conscript Caterpillar', code: 'CATERPILLAR', cls: 'infantry', hp: 150, atk: 5, def: 28, spd: 25, special: 'Metamorphosis', specDmg: 30 },
+      { id: 18, name: 'Militia Millipede', code: 'MILLIPEDE', cls: 'infantry', hp: 280, atk: 6, def: 42, spd: 20, special: 'Wall Formation', specDmg: 15 },
+      { id: 19, name: 'Infantry Inchworm', code: 'INCHWORM', cls: 'infantry', hp: 120, atk: 4, def: 20, spd: 15, special: 'Stretch Attack', specDmg: 18 },
+      { id: 20, name: 'Recruit Roly-Poly', code: 'ROLYPOLY', cls: 'infantry', hp: 190, atk: 5, def: 45, spd: 35, special: 'Rolling Thunder', specDmg: 22 },
+      
+      // ARTILLERY (10)
+      { id: 21, name: 'Bazooka Beetle', code: 'BAZOOKA', cls: 'artillery', hp: 220, atk: 13, def: 35, spd: 30, special: 'Missile Barrage', specDmg: 40 },
+      { id: 22, name: 'Tank Tortoise Beetle', code: 'TANK', cls: 'artillery', hp: 320, atk: 9, def: 48, spd: 20, special: 'Siege Mode', specDmg: 28 },
+      { id: 23, name: 'Bombardier Beetle', code: 'BOMBARDIER', cls: 'artillery', hp: 180, atk: 12, def: 25, spd: 50, special: 'Chemical Blast', specDmg: 35 },
+      { id: 24, name: 'Mortar Moth', code: 'MORTAR', cls: 'artillery', hp: 140, atk: 11, def: 18, spd: 75, special: 'Bomb Drop', specDmg: 32 },
+      { id: 25, name: 'Cannon Dung Beetle', code: 'CANNON', cls: 'artillery', hp: 200, atk: 11, def: 32, spd: 40, special: 'Boulder Launch', specDmg: 30 },
+      { id: 26, name: 'Howitzer Hercules', code: 'HOWITZER', cls: 'artillery', hp: 260, atk: 14, def: 38, spd: 25, special: 'Horn Cannon', specDmg: 42 },
+      { id: 27, name: 'Artillery Assassin Bug', code: 'ARTILLERY', cls: 'artillery', hp: 150, atk: 11, def: 20, spd: 65, special: 'Pierce Shot', specDmg: 28 },
+      { id: 28, name: 'Siege Scarab', code: 'SCARAB', cls: 'artillery', hp: 280, atk: 10, def: 42, spd: 30, special: 'Ram Attack', specDmg: 34 },
+      { id: 29, name: 'Blast Boxelder', code: 'BLAST', cls: 'artillery', hp: 170, atk: 10, def: 25, spd: 55, special: 'Cluster Bomb', specDmg: 28 },
+      { id: 30, name: 'Demolition Dermestid', code: 'DEMO', cls: 'artillery', hp: 160, atk: 9, def: 22, spd: 60, special: 'Structure Destroy', specDmg: 26 },
+      
+      // AIR FORCE (15) - CAN FLY!
+      { id: 31, name: 'Fly Swarm', code: 'SWARM', cls: 'airForce', hp: 200, atk: 8, def: 18, spd: 85, special: 'Swarm Cloud', specDmg: 24 },
+      { id: 32, name: 'Mega-Bee', code: 'MEGABEE', cls: 'airForce', hp: 240, atk: 10, def: 32, spd: 70, special: 'Giant Sting', specDmg: 30 },
+      { id: 33, name: 'Hornet', code: 'HORNET', cls: 'airForce', hp: 180, atk: 12, def: 22, spd: 90, special: 'Rage Dive', specDmg: 35 },
+      { id: 34, name: 'Bee Squadron', code: 'SQUADRON', cls: 'airForce', hp: 190, atk: 10, def: 25, spd: 80, special: 'Formation Strike', specDmg: 28 },
+      { id: 35, name: 'Firefly', code: 'FIREFLY', cls: 'airForce', hp: 130, atk: 8, def: 20, spd: 80, special: 'Laser Target', specDmg: 22 },
+      { id: 36, name: 'Mothballs', code: 'MOTHBALLS', cls: 'airForce', hp: 150, atk: 7, def: 22, spd: 70, special: 'Toxic Cloud', specDmg: 25 },
+      { id: 37, name: 'Dragonfly Ace', code: 'ACE', cls: 'airForce', hp: 160, atk: 10, def: 25, spd: 100, special: 'Dogfight', specDmg: 26 },
+      { id: 38, name: 'Mosquito Medic', code: 'MEDIC', cls: 'airForce', hp: 140, atk: 6, def: 20, spd: 85, special: 'Blood Heal', specDmg: 18 },
+      { id: 39, name: 'Gnat Cloud', code: 'GNAT', cls: 'airForce', hp: 120, atk: 6, def: 15, spd: 95, special: 'Distraction', specDmg: 15 },
+      { id: 40, name: 'Cicada Siren', code: 'CICADA', cls: 'airForce', hp: 170, atk: 9, def: 28, spd: 65, special: 'Sonic Scream', specDmg: 30 },
+      { id: 41, name: 'Butterfly Bomber', code: 'BOMBER', cls: 'airForce', hp: 140, atk: 10, def: 18, spd: 75, special: 'Beauty Blast', specDmg: 26 },
+      { id: 42, name: 'Mayfly Kamikaze', code: 'KAMIKAZE', cls: 'airForce', hp: 80, atk: 15, def: 8, spd: 90, special: 'Final Dive', specDmg: 50 },
+      { id: 43, name: 'Crane Fly Carrier', code: 'CARRIER', cls: 'airForce', hp: 220, atk: 6, def: 30, spd: 60, special: 'Deploy Troops', specDmg: 20 },
+      { id: 44, name: 'Lacewing Lancer', code: 'LANCER', cls: 'airForce', hp: 150, atk: 10, def: 22, spd: 80, special: 'Precision Strike', specDmg: 28 },
+      { id: 45, name: 'Hover Fly Recon', code: 'RECON', cls: 'airForce', hp: 110, atk: 6, def: 18, spd: 100, special: 'Intel Strike', specDmg: 18 },
+      
+      // SPECIAL FORCES (10)
+      { id: 46, name: 'Mega-Spider', code: 'MEGASPIDER', cls: 'specialForces', hp: 260, atk: 11, def: 35, spd: 60, special: 'Web Trap', specDmg: 26 },
+      { id: 47, name: 'Black Widow Assassin', code: 'WIDOW', cls: 'specialForces', hp: 150, atk: 14, def: 20, spd: 85, special: 'Venom Kiss', specDmg: 38 },
+      { id: 48, name: 'Tarantula Titan', code: 'TARANTULA', cls: 'specialForces', hp: 300, atk: 12, def: 38, spd: 35, special: 'Crush', specDmg: 34 },
+      { id: 49, name: 'Wolf Spider Hunter', code: 'WOLFSPIDER', cls: 'specialForces', hp: 200, atk: 11, def: 28, spd: 80, special: 'Hunt Down', specDmg: 30 },
+      { id: 50, name: 'Jumping Spider Commando', code: 'JUMPSPIDER', cls: 'specialForces', hp: 160, atk: 12, def: 24, spd: 95, special: 'Ambush Leap', specDmg: 32 },
+      { id: 51, name: 'Scorpion Sniper', code: 'SNIPER', cls: 'specialForces', hp: 190, atk: 13, def: 32, spd: 50, special: 'Tail Shot', specDmg: 40 },
+      { id: 52, name: 'Phantom Phasmid', code: 'PHANTOM', cls: 'specialForces', hp: 140, atk: 9, def: 26, spd: 70, special: 'Vanish Strike', specDmg: 26 },
+      { id: 53, name: 'Ghost Moth', code: 'GHOST', cls: 'specialForces', hp: 130, atk: 10, def: 22, spd: 85, special: 'Stealth Bomb', specDmg: 28 },
+      { id: 54, name: 'Ninja Katydid', code: 'NINJA', cls: 'specialForces', hp: 170, atk: 12, def: 24, spd: 90, special: 'Shadow Blade', specDmg: 34 },
+      { id: 55, name: 'Shadow Sphinx', code: 'SPHINX', cls: 'specialForces', hp: 180, atk: 10, def: 26, spd: 75, special: 'Night Terror', specDmg: 30 },
+      
+      // SUPPORT (10)
+      { id: 56, name: 'Beehive', code: 'BEEHIVE', cls: 'support', hp: 280, atk: 6, def: 38, spd: 20, special: 'Spawn Bees', specDmg: 24 },
+      { id: 57, name: 'Nurse Nectar Beetle', code: 'NURSE', cls: 'support', hp: 200, atk: 5, def: 32, spd: 50, special: 'Healing Nectar', specDmg: 15 },
+      { id: 58, name: 'Medic Monarch', code: 'MONARCH', cls: 'support', hp: 160, atk: 5, def: 24, spd: 70, special: 'Triage Wing', specDmg: 16 },
+      { id: 59, name: 'Chaplain Chrysalis', code: 'CHAPLAIN', cls: 'support', hp: 180, atk: 4, def: 34, spd: 30, special: 'Resurrect', specDmg: 20 },
+      { id: 60, name: 'Supply Slug', code: 'SUPPLY', cls: 'support', hp: 240, atk: 3, def: 36, spd: 10, special: 'Resupply', specDmg: 12 },
+      { id: 61, name: 'Mechanic Mealworm', code: 'MECHANIC', cls: 'support', hp: 170, atk: 5, def: 30, spd: 40, special: 'Repair', specDmg: 18 },
+      { id: 62, name: 'Signal Firefly', code: 'SIGNAL', cls: 'support', hp: 120, atk: 6, def: 20, spd: 80, special: 'Illuminate', specDmg: 20 },
+      { id: 63, name: 'Morale Moth', code: 'MORALE', cls: 'support', hp: 150, atk: 6, def: 26, spd: 65, special: 'Inspire', specDmg: 18 },
+      { id: 64, name: 'Ration Roach', code: 'RATION', cls: 'support', hp: 220, atk: 4, def: 34, spd: 45, special: 'Feed Ally', specDmg: 14 },
+      { id: 65, name: 'Engineer Earwig', code: 'ENGINEER', cls: 'support', hp: 190, atk: 7, def: 32, spd: 50, special: 'Build Turret', specDmg: 24 },
+      
+      // STEALTH (10)
+      { id: 66, name: 'Camouflage Katydid', code: 'CAMO', cls: 'stealth', hp: 140, atk: 10, def: 22, spd: 85, special: 'Leaf Ambush', specDmg: 26 },
+      { id: 67, name: 'Spy Stick Bug', code: 'SPY', cls: 'stealth', hp: 130, atk: 8, def: 20, spd: 80, special: 'Deep Cover', specDmg: 24 },
+      { id: 68, name: 'Infiltrator Leafhopper', code: 'INFILTRATOR', cls: 'stealth', hp: 120, atk: 9, def: 18, spd: 95, special: 'Base Breach', specDmg: 25 },
+      { id: 69, name: 'Agent Aphid', code: 'AGENT', cls: 'stealth', hp: 100, atk: 7, def: 15, spd: 85, special: 'Intel Gather', specDmg: 20 },
+      { id: 70, name: 'Saboteur Sawfly', code: 'SABOTEUR', cls: 'stealth', hp: 150, atk: 10, def: 22, spd: 75, special: 'Sabotage', specDmg: 28 },
+      { id: 71, name: 'Mole Cricket', code: 'MOLE', cls: 'stealth', hp: 180, atk: 10, def: 30, spd: 55, special: 'Underground Strike', specDmg: 30 },
+      { id: 72, name: 'Trapdoor Spider', code: 'TRAPDOOR', cls: 'stealth', hp: 190, atk: 11, def: 32, spd: 40, special: 'Ambush', specDmg: 34 },
+      { id: 73, name: 'Cloaked Cockroach', code: 'CLOAK', cls: 'stealth', hp: 200, atk: 8, def: 32, spd: 70, special: 'Survive', specDmg: 20 },
+      { id: 74, name: 'Whispering Weevil', code: 'WHISPER', cls: 'stealth', hp: 140, atk: 8, def: 24, spd: 75, special: 'Extract Info', specDmg: 22 },
+      { id: 75, name: 'Silent Silverfish', code: 'SILENT', cls: 'stealth', hp: 130, atk: 9, def: 20, spd: 90, special: 'Document Theft', specDmg: 24 },
+      
+      // AQUATIC (7)
+      { id: 76, name: 'Navy Water Strider', code: 'STRIDER', cls: 'aquatic', hp: 150, atk: 8, def: 22, spd: 90, special: 'Surface Dash', specDmg: 22 },
+      { id: 77, name: 'Submarine Diving Beetle', code: 'SUBMARINE', cls: 'aquatic', hp: 200, atk: 10, def: 34, spd: 55, special: 'Torpedo', specDmg: 30 },
+      { id: 78, name: 'Amphibious Water Bug', code: 'AMPHIBIOUS', cls: 'aquatic', hp: 190, atk: 10, def: 28, spd: 60, special: 'Dual Terrain', specDmg: 26 },
+      { id: 79, name: 'Torpedo Backswimmer', code: 'TORPEDO', cls: 'aquatic', hp: 140, atk: 11, def: 20, spd: 80, special: 'Underwater Missile', specDmg: 32 },
+      { id: 80, name: 'Marine Mayfly Nymph', code: 'MARINE', cls: 'aquatic', hp: 130, atk: 8, def: 22, spd: 75, special: 'River Assault', specDmg: 20 },
+      { id: 81, name: 'Coastal Caddisfly', code: 'COASTAL', cls: 'aquatic', hp: 170, atk: 7, def: 36, spd: 50, special: 'Shell Shield', specDmg: 18 },
+      { id: 82, name: 'Swamp Mosquito', code: 'SWAMP', cls: 'aquatic', hp: 120, atk: 8, def: 18, spd: 85, special: 'Malaria Strike', specDmg: 26 },
+      
+      // CHEMICAL (8)
+      { id: 83, name: 'Toxic Tussock', code: 'TOXIC', cls: 'chemical', hp: 160, atk: 9, def: 24, spd: 60, special: 'Poison Hair', specDmg: 28 },
+      { id: 84, name: 'Gas Mask Grub', code: 'GASMASK', cls: 'chemical', hp: 220, atk: 6, def: 38, spd: 35, special: 'Gas Immunity', specDmg: 18 },
+      { id: 85, name: 'Plague Locust', code: 'PLAGUE', cls: 'chemical', hp: 190, atk: 10, def: 26, spd: 75, special: 'Plague Swarm', specDmg: 34 },
+      { id: 86, name: 'Venom Velvet Ant', code: 'VENOM', cls: 'chemical', hp: 150, atk: 12, def: 22, spd: 65, special: 'Pain Sting', specDmg: 36 },
+      { id: 87, name: 'Acid Ant', code: 'ACID', cls: 'chemical', hp: 160, atk: 10, def: 24, spd: 70, special: 'Acid Spray', specDmg: 30 },
+      { id: 88, name: 'Blister Beetle Bomber', code: 'BLISTER', cls: 'chemical', hp: 170, atk: 10, def: 26, spd: 55, special: 'Chemical Burns', specDmg: 32 },
+      { id: 89, name: 'Stink Bug Grenadier', code: 'STINK', cls: 'chemical', hp: 180, atk: 8, def: 30, spd: 50, special: 'Stink Bomb', specDmg: 26 },
+      { id: 90, name: 'Paralyzer Parasitoid', code: 'PARALYZER', cls: 'chemical', hp: 140, atk: 10, def: 20, spd: 80, special: 'Paralysis', specDmg: 28 },
+      
+      // MECH (7)
+      { id: 91, name: 'Titan Atlas Moth', code: 'TITAN', cls: 'mech', hp: 360, atk: 10, def: 42, spd: 25, special: 'Wing Storm', specDmg: 38 },
+      { id: 92, name: 'Juggernaut June Bug', code: 'JUGGERNAUT', cls: 'mech', hp: 340, atk: 13, def: 38, spd: 30, special: 'Unstoppable Charge', specDmg: 42 },
+      { id: 93, name: 'Colossus Coconut Crab', code: 'COLOSSUS', cls: 'mech', hp: 400, atk: 12, def: 50, spd: 15, special: 'Crushing Claws', specDmg: 45 },
+      { id: 94, name: 'Megalodon Mantis Shrimp', code: 'MEGALODON', cls: 'mech', hp: 240, atk: 15, def: 32, spd: 50, special: 'Sonic Punch', specDmg: 50 },
+      { id: 95, name: 'Behemoth Borer Beetle', code: 'BEHEMOTH', cls: 'mech', hp: 320, atk: 11, def: 44, spd: 20, special: 'Tunnel Destroy', specDmg: 36 },
+      { id: 96, name: 'Leviathan Longhorn', code: 'LEVIATHAN', cls: 'mech', hp: 350, atk: 12, def: 42, spd: 25, special: 'Horn Siege', specDmg: 40 },
+      { id: 97, name: 'Overlord Owl Butterfly', code: 'OVERLORD', cls: 'mech', hp: 280, atk: 10, def: 35, spd: 45, special: 'Intimidate', specDmg: 34 },
+      
+      // LEGENDARY (3)
+      { id: 98, name: 'Wiggle Worm', code: 'WIGGLE', cls: 'legendary', hp: 160, atk: 8, def: 22, spd: 100, special: 'Chaos Wiggle', specDmg: 45 },
+      { id: 99, name: 'Phoenix Firefly', code: 'PHOENIX', cls: 'legendary', hp: 200, atk: 11, def: 26, spd: 85, special: 'Rebirth Flame', specDmg: 42 },
+      { id: 100, name: "Death's-Head Hawkmoth", code: 'DEATH', cls: 'legendary', hp: 260, atk: 13, def: 35, spd: 70, special: 'Harbinger', specDmg: 55 }
+    ];
+
+    // ========== GAME STATE ==========
+    let gameState = { screen: 'title', selectingPlayer: 1, filterClass: null, p1: null, p2: null, battle: null };
+
+    // ========== SCREENS ==========
+    function showSelectScreen() {
+      document.getElementById('title-screen').style.display = 'none';
+      document.getElementById('select-screen').style.display = 'flex';
+      gameState.screen = 'select';
+      gameState.selectingPlayer = 1;
+      gameState.p1 = null;
+      gameState.p2 = null;
+      buildClassFilter();
+      buildCharacterGrid();
+      updateSelectUI();
+    }
+
+    function showBattleScreen() {
+      document.getElementById('select-screen').style.display = 'none';
+      document.getElementById('battle-screen').style.display = 'block';
+      gameState.screen = 'battle';
+    }
+
+    function backToMenu() {
+      document.getElementById('victory-overlay').style.display = 'none';
+      document.getElementById('battle-screen').style.display = 'none';
+      document.getElementById('title-screen').style.display = 'flex';
+      gameState.screen = 'title';
+      if (gameState.battle) { gameState.battle.stop(); gameState.battle = null; }
+    }
+
+    function rematch() {
+      document.getElementById('victory-overlay').style.display = 'none';
+      if (gameState.battle) gameState.battle.stop();
+      startBattle();
+    }
+
+    // ========== CHARACTER SELECT ==========
+    function buildClassFilter() {
+      const container = document.getElementById('class-filter');
+      container.innerHTML = '';
+      
+      const allBtn = document.createElement('button');
+      allBtn.className = 'filter-btn active';
+      allBtn.textContent = `ALL (${warriors.length})`;
+      allBtn.onclick = () => setFilter(null);
+      container.appendChild(allBtn);
+      
+      const classes = [...new Set(warriors.map(w => w.cls))];
+      classes.forEach(cls => {
+        const count = warriors.filter(w => w.cls === cls).length;
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.textContent = `${cls.toUpperCase()} (${count})${cls === 'airForce' ? ' 🪽' : ''}`;
+        btn.onclick = () => setFilter(cls);
+        btn.dataset.cls = cls;
+        container.appendChild(btn);
+      });
+    }
+
+    function setFilter(cls) {
+      gameState.filterClass = cls;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if ((cls === null && !btn.dataset.cls) || btn.dataset.cls === cls) btn.classList.add('active');
+      });
+      buildCharacterGrid();
+    }
+
+    function buildCharacterGrid() {
+      const container = document.getElementById('character-grid');
+      container.innerHTML = '';
+      
+      const filtered = gameState.filterClass ? warriors.filter(w => w.cls === gameState.filterClass) : warriors;
+      
+      filtered.forEach(w => {
+        const card = document.createElement('div');
+        card.className = 'char-card';
+        if (w.cls === 'airForce') card.classList.add('can-fly');
+        if (gameState.p1?.id === w.id) card.classList.add('p1-selected');
+        if (gameState.p2?.id === w.id) card.classList.add('p2-selected');
+        
+        const color = CLASS_COLORS[w.cls];
+        card.innerHTML = `
+          <div class="char-avatar" style="background: ${color}30; color: ${color};">${w.code.substring(0, 2)}</div>
+          <div class="char-name">${w.code}</div>
+          <div class="char-class">${w.cls.toUpperCase()}</div>
+          <div class="char-stats">
+            <div class="stat"><div class="stat-label">HP</div><div class="stat-value">${w.hp}</div></div>
+            <div class="stat"><div class="stat-label">ATK</div><div class="stat-value">${w.atk}</div></div>
+            <div class="stat"><div class="stat-label">SPD</div><div class="stat-value">${w.spd}</div></div>
+          </div>
+        `;
+        card.onclick = () => selectCharacter(w);
+        container.appendChild(card);
+      });
+    }
+
+    function selectCharacter(warrior) {
+      if (gameState.selectingPlayer === 1) { gameState.p1 = warrior; gameState.selectingPlayer = 2; }
+      else { gameState.p2 = warrior; }
+      buildCharacterGrid();
+      updateSelectUI();
+    }
+
+    function updateSelectUI() {
+      document.getElementById('player-indicator').textContent = gameState.selectingPlayer === 1 ? 'PLAYER 1 - CHOOSE' : 'PLAYER 2 - CHOOSE';
+      
+      const p1Preview = document.getElementById('p1-preview');
+      const p1Name = document.getElementById('p1-name');
+      if (gameState.p1) {
+        p1Preview.textContent = gameState.p1.code.substring(0, 2);
+        p1Preview.style.background = CLASS_COLORS[gameState.p1.cls] + '40';
+        p1Preview.style.color = CLASS_COLORS[gameState.p1.cls];
+        p1Name.textContent = gameState.p1.code;
+      } else { p1Preview.textContent = '?'; p1Preview.style.background = 'rgba(255,255,255,0.1)'; p1Name.textContent = 'P1'; }
+      
+      const p2Preview = document.getElementById('p2-preview');
+      const p2Name = document.getElementById('p2-name');
+      if (gameState.p2) {
+        p2Preview.textContent = gameState.p2.code.substring(0, 2);
+        p2Preview.style.background = CLASS_COLORS[gameState.p2.cls] + '40';
+        p2Preview.style.color = CLASS_COLORS[gameState.p2.cls];
+        p2Name.textContent = gameState.p2.code;
+      } else { p2Preview.textContent = '?'; p2Preview.style.background = 'rgba(255,255,255,0.1)'; p2Name.textContent = 'P2'; }
+      
+      const fightBtn = document.getElementById('fight-btn');
+      fightBtn.classList.toggle('visible', gameState.p1 && gameState.p2);
+    }
+
+    function startBattle() {
+      if (!gameState.p1 || !gameState.p2) return;
+      showBattleScreen();
+      gameState.battle = new Battle(gameState.p1, gameState.p2);
+    }
+
+    // ========== BATTLE SYSTEM ==========
+    class Battle {
+      constructor(p1Warrior, p2Warrior) {
+        this.p1 = new Fighter(p1Warrior, true, this);
+        this.p2 = new Fighter(p2Warrior, false, this);
+        this.timer = 99;
+        this.active = false;
+        this.keys = {};
+        
+        this.setupUI();
+        this.setupInput();
+        this.announce('ROUND 1');
+        setTimeout(() => {
+          this.announce('FIGHT!');
+          setTimeout(() => this.start(), 800);
+        }, 1500);
+      }
+
+      setupUI() {
+        document.getElementById('p1-hud-name').textContent = this.p1.warrior.code;
+        document.getElementById('p2-hud-name').textContent = this.p2.warrior.code;
+        
+        const p1Body = document.getElementById('p1-body');
+        const p2Body = document.getElementById('p2-body');
+        p1Body.textContent = this.p1.warrior.code.substring(0, 2);
+        p2Body.textContent = this.p2.warrior.code.substring(0, 2);
+        p1Body.style.background = `linear-gradient(135deg, ${CLASS_COLORS[this.p1.warrior.cls]}80 0%, ${CLASS_COLORS[this.p1.warrior.cls]}40 100%)`;
+        p2Body.style.background = `linear-gradient(135deg, ${CLASS_COLORS[this.p2.warrior.cls]}80 0%, ${CLASS_COLORS[this.p2.warrior.cls]}40 100%)`;
+        
+        // Flight indicators
+        const p1FI = document.getElementById('p1-flight-indicator');
+        const p2FI = document.getElementById('p2-flight-indicator');
+        p1FI.classList.toggle('can-fly', this.p1.canFly);
+        p2FI.classList.toggle('can-fly', this.p2.canFly);
+        
+        // Fighter wings
+        const p1Fighter = document.getElementById('p1-fighter');
+        const p2Fighter = document.getElementById('p2-fighter');
+        p1Fighter.classList.toggle('can-fly', this.p1.canFly);
+        p2Fighter.classList.toggle('can-fly', this.p2.canFly);
+        
+        this.updateHUD();
+      }
+
+      setupInput() {
+        this.lastKeyTime = { w: 0, arrowup: 0 };
+        
+        this.keydownHandler = (e) => {
+          if (!this.active) return;
+          const key = e.key.toLowerCase();
+          this.keys[key] = true;
+          
+          // Double-tap detection for flight
+          const now = Date.now();
+          if (key === 'w' && this.p1.canFly) {
+            if (now - this.lastKeyTime.w < 300) this.p1.toggleFlight();
+            this.lastKeyTime.w = now;
+          }
+          if (key === 'arrowup' && this.p2.canFly) {
+            if (now - this.lastKeyTime.arrowup < 300) this.p2.toggleFlight();
+            this.lastKeyTime.arrowup = now;
+          }
+          
+          // Attacks
+          if (key === 'f') this.p1.attack(this.p2);
+          if (key === 'g') this.p1.special(this.p2);
+          if (key === 'j') this.p2.attack(this.p1);
+          if (key === 'k') this.p2.special(this.p1);
+        };
+        this.keyupHandler = (e) => { this.keys[e.key.toLowerCase()] = false; };
+        
+        document.addEventListener('keydown', this.keydownHandler);
+        document.addEventListener('keyup', this.keyupHandler);
+      }
+
+      start() {
+        this.active = true;
+        this.lastTime = performance.now();
+        this.timerInterval = setInterval(() => {
+          if (this.timer > 0) {
+            this.timer--;
+            document.getElementById('timer').textContent = this.timer.toString().padStart(2, '0');
+            if (this.timer <= 0) this.endBattle();
+          }
+        }, 1000);
+        this.gameLoop();
+      }
+
+      gameLoop() {
+        if (!this.active) return;
+        
+        const now = performance.now();
+        const dt = (now - this.lastTime) / 1000;
+        this.lastTime = now;
+        
+        this.handleInput(dt);
+        this.p1.update(dt);
+        this.p2.update(dt);
+        this.updateHUD();
+        
+        if (this.p1.hp <= 0 || this.p2.hp <= 0) { this.endBattle(); return; }
+        
+        requestAnimationFrame(() => this.gameLoop());
+      }
+
+      handleInput(dt) {
+        if (this.keys['a']) this.p1.move(-1, dt);
+        if (this.keys['d']) this.p1.move(1, dt);
+        this.p1.blocking = this.keys['h'];
+        
+        if (this.keys['arrowleft']) this.p2.move(-1, dt);
+        if (this.keys['arrowright']) this.p2.move(1, dt);
+        this.p2.blocking = this.keys['l'];
+      }
+
+      updateHUD() {
+        const p1Pct = (this.p1.hp / this.p1.maxHp) * 100;
+        const p2Pct = (this.p2.hp / this.p2.maxHp) * 100;
+        
+        document.getElementById('p1-health').style.width = p1Pct + '%';
+        document.getElementById('p2-health').style.width = p2Pct + '%';
+        document.getElementById('p1-health-text').textContent = `${Math.max(0, Math.round(this.p1.hp))}/${this.p1.maxHp}`;
+        document.getElementById('p2-health-text').textContent = `${Math.max(0, Math.round(this.p2.hp))}/${this.p2.maxHp}`;
+        
+        this.setHealthColor('p1-health', p1Pct);
+        this.setHealthColor('p2-health', p2Pct);
+        
+        document.getElementById('p1-energy').style.width = this.p1.energy + '%';
+        document.getElementById('p2-energy').style.width = this.p2.energy + '%';
+        
+        document.getElementById('p1-flight').style.width = this.p1.flightEnergy + '%';
+        document.getElementById('p2-flight').style.width = this.p2.flightEnergy + '%';
+      }
+
+      setHealthColor(id, pct) {
+        const bar = document.getElementById(id);
+        if (pct <= 25) bar.style.background = 'linear-gradient(180deg, #FF6666 0%, #CC0000 100%)';
+        else if (pct <= 50) bar.style.background = 'linear-gradient(180deg, #FFCC00 0%, #CC9900 100%)';
+        else bar.style.background = 'linear-gradient(180deg, #66FF66 0%, #44CC44 100%)';
+      }
+
+      announce(text) {
+        const div = document.createElement('div');
+        div.className = 'announcement';
+        div.textContent = text;
+        document.getElementById('battle-screen').appendChild(div);
+        setTimeout(() => div.remove(), 1500);
+      }
+
+      endBattle() {
+        this.active = false;
+        clearInterval(this.timerInterval);
+        
+        let winner;
+        if (this.p1.hp <= 0) { winner = this.p2; this.announce('K.O.!'); }
+        else if (this.p2.hp <= 0) { winner = this.p1; this.announce('K.O.!'); }
+        else { winner = this.p1.hp > this.p2.hp ? this.p1 : this.p2; this.announce('TIME!'); }
+        
+        setTimeout(() => {
+          document.getElementById('winner-name').textContent = winner.warrior.code;
+          document.getElementById('victory-overlay').style.display = 'flex';
+        }, 2000);
+      }
+
+      stop() {
+        this.active = false;
+        clearInterval(this.timerInterval);
+        document.removeEventListener('keydown', this.keydownHandler);
+        document.removeEventListener('keyup', this.keyupHandler);
+      }
+    }
+
+    // ========== FIGHTER CLASS ==========
+    class Fighter {
+      constructor(warrior, isP1, battle) {
+        this.warrior = warrior;
+        this.isP1 = isP1;
+        this.battle = battle;
+        
+        this.maxHp = warrior.hp;
+        this.hp = warrior.hp;
+        this.energy = 0;
+        this.x = isP1 ? 20 : 80;
+        this.combo = 0;
+        this.blocking = false;
+        this.attackCooldown = 0;
+        this.specialCooldown = 0;
+        
+        // FLIGHT
+        this.canFly = warrior.cls === 'airForce';
+        this.flying = false;
+        this.flightEnergy = 100;
+        
+        this.element = document.getElementById(isP1 ? 'p1-fighter' : 'p2-fighter');
+        this.bodyElement = document.getElementById(isP1 ? 'p1-body' : 'p2-body');
+        this.updatePosition();
+      }
+
+      toggleFlight() {
+        if (!this.canFly) return;
+        if (!this.flying && this.flightEnergy < 20) return; // Need min energy to take off
+        
+        this.flying = !this.flying;
+        this.element.classList.toggle('flying', this.flying);
+        
+        if (this.flying) {
+          this.spawnEffect(this, '🪽');
+        }
+      }
+
+      update(dt) {
+        if (this.attackCooldown > 0) this.attackCooldown -= dt;
+        if (this.specialCooldown > 0) this.specialCooldown -= dt;
+        
+        // Energy regen
+        if (this.energy < 100) this.energy = Math.min(100, this.energy + dt * 8);
+        
+        // Flight energy
+        if (this.flying) {
+          this.flightEnergy -= dt * 15; // Drain while flying
+          if (this.flightEnergy <= 0) {
+            this.flightEnergy = 0;
+            this.flying = false;
+            this.element.classList.remove('flying');
+          }
+        } else if (this.flightEnergy < 100) {
+          this.flightEnergy = Math.min(100, this.flightEnergy + dt * 10); // Regen on ground
+        }
+        
+        this.moving = false;
+      }
+
+      move(dir, dt) {
+        this.moving = true;
+        
+        // Speed bonus while flying
+        let speedMult = this.flying ? 1.25 : 1;
+        const speed = (this.warrior.spd / 100) * 40 * dt * speedMult;
+        this.x += dir * speed;
+        this.x = Math.max(5, Math.min(95, this.x));
+        
+        const opponent = this.isP1 ? this.battle.p2 : this.battle.p1;
+        const minDist = 12;
+        if (Math.abs(this.x - opponent.x) < minDist) {
+          this.x = this.x < opponent.x ? opponent.x - minDist : opponent.x + minDist;
+        }
+        
+        this.updatePosition();
+      }
+
+      updatePosition() {
+        this.element.style.left = this.x + '%';
+      }
+
+      attack(target) {
+        if (this.attackCooldown > 0) return;
+        
+        this.attackCooldown = 0.4;
+        
+        // DIVE BOMB if flying!
+        if (this.flying) {
+          this.diveAttack(target);
+          return;
+        }
+        
+        this.element.classList.add('attacking');
+        setTimeout(() => this.element.classList.remove('attacking'), 300);
+        
+        const dist = Math.abs(this.x - target.x);
+        const range = 20;
+        
+        // Can't hit flying targets with ground attacks (unless you're also flying)
+        if (target.flying && !this.flying) {
+          this.spawnEffect(target, '❌');
+          return;
+        }
+        
+        if (dist <= range) {
+          let damage = this.warrior.atk;
+          damage *= 0.8 + Math.random() * 0.4;
+          
+          this.combo++;
+          if (this.combo > 1) damage *= 1 + (this.combo * 0.1);
+          
+          damage *= 1 - (target.warrior.def / 200);
+          
+          if (target.blocking) {
+            damage *= 0.2;
+            this.spawnEffect(target, '🛡️');
+          } else {
+            this.spawnEffect(target, '💥');
+          }
+          
+          damage = Math.round(Math.max(1, damage));
+          target.takeDamage(damage, this);
+          
+          this.energy = Math.min(100, this.energy + 10);
+        }
+      }
+
+      diveAttack(target) {
+        this.element.classList.add('diving');
+        setTimeout(() => {
+          this.element.classList.remove('diving');
+          this.flying = false;
+          this.element.classList.remove('flying');
+        }, 400);
+        
+        const dist = Math.abs(this.x - target.x);
+        const range = 25; // Bigger range for dive
+        
+        if (dist <= range) {
+          let damage = this.warrior.atk * 1.5; // 50% bonus damage
+          damage *= 0.8 + Math.random() * 0.4;
+          
+          if (target.blocking) {
+            damage *= 0.3;
+            this.spawnEffect(target, '🛡️');
+          } else {
+            this.spawnEffect(target, '💢');
+            this.createFlash();
+          }
+          
+          damage = Math.round(Math.max(1, damage));
+          target.takeDamage(damage, this, true);
+          
+          this.energy = Math.min(100, this.energy + 15);
+        }
+        
+        this.flightEnergy = Math.max(0, this.flightEnergy - 20);
+      }
+
+      special(target) {
+        if (this.energy < 100 || this.specialCooldown > 0) return;
+        
+        this.energy = 0;
+        this.specialCooldown = 5;
+        
+        this.element.classList.add('special');
+        setTimeout(() => this.element.classList.remove('special'), 600);
+        
+        this.createFlash();
+        this.showSpecialName();
+        
+        const dist = Math.abs(this.x - target.x);
+        const range = this.flying ? 35 : 30;
+        
+        if (dist <= range) {
+          let damage = this.warrior.specDmg;
+          if (this.flying) damage *= 1.2; // Air superiority bonus
+          damage *= 1 - (target.warrior.def / 400);
+          
+          if (target.blocking) damage *= 0.5;
+          
+          damage = Math.round(Math.max(1, damage));
+          target.takeDamage(damage, this, true);
+        }
+      }
+
+      takeDamage(amount, attacker, isSpecial = false) {
+        this.hp -= amount;
+        this.combo = 0;
+        
+        const knockback = (attacker.warrior.atk / 10) * (isSpecial ? 2 : 1);
+        const dir = this.x > attacker.x ? 1 : -1;
+        this.x += dir * knockback;
+        this.x = Math.max(5, Math.min(95, this.x));
+        this.updatePosition();
+        
+        this.element.classList.add('hurt');
+        setTimeout(() => this.element.classList.remove('hurt'), 200);
+        
+        this.spawnDamageNumber(amount, isSpecial);
+        
+        if (attacker.combo > 1) attacker.spawnComboText();
+      }
+
+      spawnEffect(target, emoji) {
+        const effect = document.createElement('div');
+        effect.className = 'hit-effect';
+        effect.textContent = emoji;
+        effect.style.left = target.x + '%';
+        effect.style.bottom = target.flying ? '50%' : '40%';
+        document.querySelector('.arena').appendChild(effect);
+        setTimeout(() => effect.remove(), 500);
+      }
+
+      spawnDamageNumber(amount, critical) {
+        const num = document.createElement('div');
+        num.className = 'damage-number' + (critical ? ' critical' : '');
+        num.textContent = '-' + amount;
+        num.style.left = (this.x + (Math.random() * 10 - 5)) + '%';
+        num.style.bottom = (this.flying ? 55 : 40) + Math.random() * 10 + '%';
+        document.querySelector('.arena').appendChild(num);
+        setTimeout(() => num.remove(), 1000);
+      }
+
+      spawnComboText() {
+        const text = document.createElement('div');
+        text.className = 'combo-text';
+        text.textContent = this.combo + ' HIT!';
+        text.style.left = this.x + '%';
+        text.style.bottom = '55%';
+        document.querySelector('.arena').appendChild(text);
+        setTimeout(() => text.remove(), 1000);
+      }
+
+      createFlash() {
+        const flash = document.createElement('div');
+        flash.className = 'special-flash';
+        document.body.appendChild(flash);
+        setTimeout(() => flash.remove(), 300);
+      }
+
+      showSpecialName() {
+        const name = document.createElement('div');
+        name.className = 'announcement';
+        name.textContent = this.warrior.special.toUpperCase();
+        name.style.fontSize = '32px';
+        name.style.color = CLASS_COLORS[this.warrior.cls];
+        document.getElementById('battle-screen').appendChild(name);
+        setTimeout(() => name.remove(), 800);
+      }
+    }
+
+    console.log('🐛⚔️ BUG WARS loaded! 100 warriors ready. Air Force can FLY! 🪽');
+  </script>
+</body>
+</html>

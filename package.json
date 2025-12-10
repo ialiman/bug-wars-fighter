@@ -1,0 +1,8 @@
+{
+  "name": "bug-wars",
+  "version": "3.0.0",
+  "description": "Bug Wars - 100 Warriors Fighting Game with Flight!",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
